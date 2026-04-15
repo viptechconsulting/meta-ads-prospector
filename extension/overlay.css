@@ -1,0 +1,163 @@
+#map-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 2147483647;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  color: #00ff88;
+  border: none;
+  cursor: pointer;
+  font-size: 24px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#map-fab:hover { transform: scale(1.05); }
+
+#map-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 420px;
+  height: 100vh;
+  background: #111;
+  color: #fff;
+  z-index: 2147483646;
+  box-shadow: -4px 0 16px rgba(0,0,0,0.4);
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+}
+#map-panel.open { transform: translateX(0); }
+
+#map-panel .map-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid #222;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#map-panel .map-head h2 { margin: 0; font-size: 14px; color: #00ff88; }
+#map-panel .map-close {
+  background: transparent; color: #888; border: none; cursor: pointer; font-size: 18px;
+}
+
+#map-panel .map-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+#map-panel .map-tabs {
+  display: flex;
+  border-bottom: 1px solid #222;
+  background: #0f0f0f;
+}
+#map-panel .map-tab {
+  flex: 1;
+  padding: 10px;
+  background: transparent;
+  color: #888;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  text-transform: uppercase;
+  border-bottom: 2px solid transparent;
+}
+#map-panel .map-tab.active { color: #00ff88; border-bottom-color: #00ff88; }
+
+#map-panel button.primary {
+  background: #00ff88;
+  color: #111;
+  border: none;
+  padding: 9px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+#map-panel button.secondary {
+  background: #1f1f1f;
+  color: #fff;
+  border: 1px solid #2a2a2a;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+#map-panel button.secondary:hover { border-color: #00ff88; }
+
+#map-panel input, #map-panel textarea, #map-panel select {
+  background: #1a1a1a;
+  color: #fff;
+  border: 1px solid #2a2a2a;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  width: 100%;
+  font-family: inherit;
+}
+#map-panel textarea { min-height: 60px; resize: vertical; }
+#map-panel label { display: block; font-size: 11px; color: #888; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+#map-panel .lead {
+  background: #181818;
+  border: 1px solid #222;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+#map-panel .lead .name { font-weight: 600; font-size: 13px; }
+#map-panel .lead .meta { color: #888; font-size: 11px; margin-top: 2px; }
+#map-panel .badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+#map-panel .badge.go { background: #003d1a; color: #00ff88; }
+#map-panel .badge.no { background: #3d0000; color: #ff6666; }
+#map-panel .badge.maybe { background: #3d2a00; color: #ffaa00; }
+#map-panel .icebreaker {
+  background: #0f0f0f;
+  border-left: 2px solid #00ff88;
+  padding: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  border-radius: 0 4px 4px 0;
+}
+#map-panel .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#map-panel .row button { flex: 1; }
+#map-panel .muted { color: #666; font-size: 11px; }
+#map-panel .toast {
+  position: fixed;
+  bottom: 20px;
+  right: 450px;
+  background: #00ff88;
+  color: #111;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  z-index: 2147483647;
+}
+#map-panel .metric {
+  background: #181818;
+  border-radius: 6px;
+  padding: 10px;
+  text-align: center;
+  flex: 1;
+}
+#map-panel .metric .v { font-size: 20px; font-weight: 700; color: #00ff88; }
+#map-panel .metric .l { font-size: 10px; color: #888; text-transform: uppercase; margin-top: 2px; }

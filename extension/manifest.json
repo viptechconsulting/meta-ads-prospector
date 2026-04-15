@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Meta Ads Prospector",
+  "version": "0.1.0",
+  "description": "Escanea la Meta Ad Library, califica anuncios con IA y genera icebreakers para prospección en Miami.",
+  "permissions": ["storage", "activeTab", "clipboardWrite"],
+  "host_permissions": [
+    "https://www.facebook.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Meta Ads Prospector"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [{
+    "matches": ["https://www.facebook.com/ads/library/*"],
+    "js": ["content.js"],
+    "css": ["overlay.css"],
+    "run_at": "document_idle"
+  }]
+}
