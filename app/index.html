@@ -157,6 +157,10 @@
     <input id="newLeadPhone" placeholder="Teléfono"/>
     <button onclick="addLead()" class="primary">+ Agregar</button>
     <button onclick="exportCSV()" class="secondary">⬇ Exportar CSV</button>
+    <label style="flex:1;margin:0;cursor:pointer">
+      <input type="file" id="csvImport" accept=".csv" style="display:none" onchange="importCSV(event)"/>
+      <span class="secondary" style="display:inline-block;padding:9px 14px;border-radius:8px;background:#f0f0f0">⬆ Importar CSV</span>
+    </label>
   </div>
   <table class="mt">
     <thead><tr><th>Negocio</th><th>Teléfono</th><th>Estado</th><th>Contactado</th><th>Días</th><th>Notas</th><th></th></tr></thead>
@@ -315,6 +319,58 @@ function updateLead(id, field, val) {
 function delLead(id) {
   if (!confirm('¿Borrar este lead?')) return;
   setLeads(getLeads().filter(l => l.id !== id));
+}
+
+function importCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const text = ev.target.result;
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      const header = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+      const idx = (k) => header.findIndex(h => h.includes(k));
+      const iName = idx('negocio') >= 0 ? idx('negocio') : 0;
+      const iPhone = idx('tel');
+      const iStatus = idx('estado');
+      const iIce = idx('icebreaker');
+      const iNotes = idx('notas');
+      const iCta = idx('cta');
+      const existing = getLeads();
+      let added = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const row = parseCSVLine(lines[i]);
+        const name = row[iName];
+        if (!name) continue;
+        if (existing.some(l => l.name.toLowerCase() === name.toLowerCase())) continue;
+        existing.push({
+          id: Date.now() + i,
+          name,
+          phone: iPhone >= 0 ? row[iPhone] || '' : '',
+          status: (iStatus >= 0 ? row[iStatus] : '') || 'nuevo',
+          contacted: '',
+          notes: [iCta >= 0 ? `CTA: ${row[iCta]}` : '', iIce >= 0 ? `Icebreaker: ${row[iIce]}` : '', iNotes >= 0 ? row[iNotes] : ''].filter(Boolean).join(' · ')
+        });
+        added++;
+      }
+      setLeads(existing);
+      toast(`Importados ${added} leads nuevos`);
+    } catch (err) { toast('Error: ' + err.message); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function parseCSVLine(line) {
+  const out = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+    else if (c === ',' && !inQ) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
 }
 
 function exportCSV() {
