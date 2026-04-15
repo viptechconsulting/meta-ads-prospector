@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Meta Ads Prospector — Miami</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f5f5f7; color:#1a1a1a; font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; font-size:14px; line-height:1.5; }
+  header { background:#1a1a1a; color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:10; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  #timer { font-family:ui-monospace,monospace; background:#00ff88; color:#1a1a1a; padding:6px 12px; border-radius:6px; font-weight:700; }
+  #timer.warn { background:#ff9900; }
+  #timer.danger { background:#ff4444; color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px) { main { grid-template-columns:1fr; } }
+  section { background:#fff; border-radius:12px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+  section h2 { margin:0 0 12px; font-size:15px; color:#1a1a1a; }
+  section h2 .step { background:#1a1a1a; color:#fff; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; margin-right:8px; }
+  label { display:block; font-size:12px; color:#666; margin-bottom:4px; font-weight:500; }
+  input, select, textarea, button { font-family:inherit; font-size:14px; }
+  input, select, textarea { width:100%; border:1px solid #d0d0d0; border-radius:8px; padding:9px 11px; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:#1a1a1a; }
+  textarea { min-height:70px; resize:vertical; }
+  button { background:#1a1a1a; color:#fff; border:none; border-radius:8px; padding:9px 14px; cursor:pointer; font-weight:500; }
+  button:hover { background:#333; }
+  button.secondary { background:#f0f0f0; color:#1a1a1a; }
+  button.secondary:hover { background:#e0e0e0; }
+  button.primary { background:#00cc6e; }
+  button.primary:hover { background:#00b863; }
+  button.danger { background:#ff4444; }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > * { flex:1; min-width:120px; }
+  .mt { margin-top:10px; }
+  .mb { margin-bottom:10px; }
+  .tag { display:inline-block; background:#eef; color:#335; padding:3px 8px; border-radius:4px; font-size:11px; margin:2px 3px 2px 0; cursor:pointer; }
+  .tag:hover { background:#dde; }
+  .keywords { max-height:200px; overflow-y:auto; border:1px solid #eee; border-radius:6px; padding:8px; background:#fafafa; }
+  .check { display:flex; align-items:center; gap:8px; padding:6px 0; }
+  .check input { width:auto; margin:0; }
+  .verdict { padding:10px 12px; border-radius:8px; font-weight:600; text-align:center; margin-top:10px; }
+  .verdict.go { background:#e0ffe0; color:#006622; }
+  .verdict.maybe { background:#fff4d0; color:#7a5c00; }
+  .verdict.no { background:#ffe0e0; color:#992222; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:8px 6px; text-align:left; border-bottom:1px solid #eee; }
+  th { background:#fafafa; font-weight:600; color:#666; font-size:11px; text-transform:uppercase; }
+  .status-pill { padding:3px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+  .s-nuevo { background:#eef; color:#335; }
+  .s-contactado { background:#ffc; color:#750; }
+  .s-respondio { background:#cfc; color:#050; }
+  .s-cerrado { background:#cfc; color:#050; font-weight:700; }
+  .s-perdido { background:#fcc; color:#500; }
+  .full { grid-column:1 / -1; }
+  small { color:#888; }
+  a { color:#0066cc; }
+  .msg-out { background:#f9fff9; border:1px solid #cfc; border-radius:8px; padding:10px; white-space:pre-wrap; margin-top:8px; font-size:13px; }
+  #settings { background:#fffae0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Meta Ads Prospector — Miami</h1>
+  <div id="timer">30:00</div>
+</header>
+
+<main>
+
+<section id="settings" class="full">
+  <h2><span class="step">⚙</span>Configuración</h2>
+  <label>Anthropic API Key (se guarda solo en tu navegador)</label>
+  <input type="password" id="apiKey" placeholder="sk-ant-..."/>
+  <small>No se envía a ningún servidor excepto api.anthropic.com desde tu browser.</small>
+</section>
+
+<section>
+  <h2><span class="step">1</span>Keywords por nicho</h2>
+  <div class="row">
+    <select id="niche">
+      <option value="">Elegí un nicho…</option>
+      <option>Clínicas dentales</option>
+      <option>Medspas / estética</option>
+      <option>Clínicas de wellness</option>
+      <option>Restaurantes</option>
+      <option>Gimnasios / fitness</option>
+      <option>Salones de belleza</option>
+      <option>Inmobiliarias</option>
+      <option>Abogados</option>
+      <option>Contadores</option>
+      <option>Concesionarios de autos</option>
+      <option>Agencias de marketing</option>
+      <option>E-commerce locales</option>
+    </select>
+    <button onclick="loadKeywords()" class="secondary">Generar</button>
+  </div>
+  <div class="keywords mt" id="keywordList"><small>Elegí un nicho para ver keywords…</small></div>
+  <div class="mt"><button onclick="copyKeywords()" class="secondary">📋 Copiar todas</button></div>
+</section>
+
+<section>
+  <h2><span class="step">2</span>Meta Ad Library</h2>
+  <label>Ciudad (default: Miami)</label>
+  <input id="city" value="Miami, FL"/>
+  <label class="mt">Keyword de búsqueda</label>
+  <input id="searchTerm" placeholder="ej: dentista"/>
+  <div class="mt">
+    <button onclick="openAdLibrary()" class="primary">🔍 Abrir en Meta Ad Library</button>
+  </div>
+  <small>Filtros: US · Todos los anuncios · últimos 30 días</small>
+</section>
+
+<section>
+  <h2><span class="step">3</span>Calificación del prospecto</h2>
+  <div id="checklist">
+    <div class="check"><input type="checkbox" id="c1" onchange="updateVerdict()"/><label for="c1">Corren ads activos hace +7 días</label></div>
+    <div class="check"><input type="checkbox" id="c2" onchange="updateVerdict()"/><label for="c2">Landing page funcional</label></div>
+    <div class="check"><input type="checkbox" id="c3" onchange="updateVerdict()"/><label for="c3">Website profesional (no redes sociales)</label></div>
+    <div class="check"><input type="checkbox" id="c4" onchange="updateVerdict()"/><label for="c4">+3 variantes de creative distintas</label></div>
+    <div class="check"><input type="checkbox" id="c5" onchange="updateVerdict()"/><label for="c5">Negocio local en Miami</label></div>
+    <div class="check"><input type="checkbox" id="c6" onchange="updateVerdict()"/><label for="c6">WhatsApp o tel visible</label></div>
+    <div class="check"><input type="checkbox" id="c7" onchange="updateVerdict()"/><label for="c7">Señales de presupuesto (múltiples ads/ubicaciones)</label></div>
+  </div>
+  <div id="verdict" class="verdict no">Marcá los checks para ver el veredicto</div>
+</section>
+
+<section>
+  <h2><span class="step">4</span>Icebreaker con IA</h2>
+  <label>Nombre del negocio</label>
+  <input id="bizName" placeholder="ej: Brickell Smile Dental"/>
+  <label class="mt">Observación concreta del ad (qué viste)</label>
+  <textarea id="observation" placeholder="ej: corren 5 variantes promo blanqueamiento, landing con formulario largo, sin WhatsApp visible"></textarea>
+  <label class="mt">Tu servicio</label>
+  <input id="service" value="Automatizaciones con IA para WhatsApp + CRM"/>
+  <div class="row mt">
+    <button onclick="generateIcebreaker()" class="primary" id="genBtn">✨ Generar icebreaker</button>
+    <button onclick="copyMsg()" class="secondary">📋 Copiar</button>
+  </div>
+  <div id="msgOut" class="msg-out" style="display:none"></div>
+</section>
+
+<section>
+  <h2><span class="step">5</span>Enviar por WhatsApp</h2>
+  <label>Teléfono (con código país, sin +)</label>
+  <input id="phone" placeholder="13055551234"/>
+  <div class="mt">
+    <button onclick="sendWhatsApp()" class="primary">💬 Abrir WhatsApp</button>
+  </div>
+  <small>Usa el mensaje generado en el paso 4</small>
+</section>
+
+<section class="full">
+  <h2><span class="step">6</span>Tracker de Leads</h2>
+  <div class="row">
+    <input id="newLeadName" placeholder="Nombre del negocio"/>
+    <input id="newLeadPhone" placeholder="Teléfono"/>
+    <button onclick="addLead()" class="primary">+ Agregar</button>
+    <button onclick="exportCSV()" class="secondary">⬇ Exportar CSV</button>
+  </div>
+  <table class="mt">
+    <thead><tr><th>Negocio</th><th>Teléfono</th><th>Estado</th><th>Contactado</th><th>Días</th><th>Notas</th><th></th></tr></thead>
+    <tbody id="leadsBody"></tbody>
+  </table>
+</section>
+
+</main>
+
+<script>
+const KEYWORDS = {
+  'Clínicas dentales': ['dentista Miami','blanqueamiento dental','implantes dentales','invisalign Miami','ortodoncia','dental Brickell','clínica dental','emergencia dental'],
+  'Medspas / estética': ['botox Miami','medspa Miami','PRP facial','láser depilación','coolsculpting','rellenos faciales','estética Miami','IV therapy'],
+  'Clínicas de wellness': ['wellness Miami','IV hydration','terapia hormonal','pérdida de peso','medicina funcional','terapia de ozono'],
+  'Restaurantes': ['restaurante Miami','reservas online','delivery Miami','brunch Miami','cocina latina','happy hour'],
+  'Gimnasios / fitness': ['gym Miami','personal trainer','crossfit','yoga Miami','pilates','entrenamiento funcional'],
+  'Salones de belleza': ['peluquería Miami','manicura','pestañas','keratina','salón de belleza','barbería'],
+  'Inmobiliarias': ['real estate Miami','venta casa Miami','condo Brickell','inversiones inmobiliarias','agente inmobiliario'],
+  'Abogados': ['abogado Miami','inmigración','accidentes de auto','divorcio','abogado penal','consulta legal'],
+  'Contadores': ['contador Miami','taxes pequeña empresa','CPA Miami','planificación fiscal'],
+  'Concesionarios de autos': ['autos usados Miami','financiamiento auto','concesionario','auto nuevo Miami'],
+  'Agencias de marketing': ['marketing digital Miami','SEO local','agencia publicidad','social media agency'],
+  'E-commerce locales': ['tienda online Miami','envío Miami','productos locales','artesanía Miami']
+};
+
+function loadKeywords() {
+  const n = document.getElementById('niche').value;
+  const list = KEYWORDS[n] || [];
+  const div = document.getElementById('keywordList');
+  if (!list.length) { div.innerHTML = '<small>Elegí un nicho para ver keywords…</small>'; return; }
+  div.innerHTML = list.map(k => `<span class="tag" onclick="useKeyword('${k}')">${k}</span>`).join('');
+}
+function useKeyword(k) { document.getElementById('searchTerm').value = k; }
+function copyKeywords() {
+  const n = document.getElementById('niche').value;
+  const list = KEYWORDS[n] || [];
+  if (!list.length) return toast('No hay keywords');
+  navigator.clipboard.writeText(list.join('\n'));
+  toast('Copiadas ' + list.length + ' keywords');
+}
+
+function openAdLibrary() {
+  const term = document.getElementById('searchTerm').value.trim();
+  if (!term) return toast('Ingresá keyword');
+  const since = new Date(Date.now() - 30*86400000).toISOString().slice(0,10);
+  const url = `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=${encodeURIComponent(term)}&search_type=keyword_unordered&media_type=all&start_date[min]=${since}`;
+  window.open(url, '_blank');
+}
+
+function updateVerdict() {
+  const checks = [1,2,3,4,5,6,7].map(i => document.getElementById('c'+i).checked);
+  const n = checks.filter(Boolean).length;
+  const v = document.getElementById('verdict');
+  if (n >= 6) { v.className = 'verdict go'; v.textContent = `✅ IR — prospecto calificado (${n}/7)`; }
+  else if (n >= 4) { v.className = 'verdict maybe'; v.textContent = `⚠️ QUIZÁS — investigar más (${n}/7)`; }
+  else { v.className = 'verdict no'; v.textContent = `❌ DESCARTAR — no califica (${n}/7)`; }
+}
+
+async function generateIcebreaker() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) return toast('Ingresá la API key en Configuración');
+  const biz = document.getElementById('bizName').value.trim();
+  const obs = document.getElementById('observation').value.trim();
+  const svc = document.getElementById('service').value.trim();
+  if (!biz || !obs) return toast('Completá negocio y observación');
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = 'Generando…';
+  const prompt = `Eres un experto en outreach en frío B2B. Redactá un icebreaker para WhatsApp de máximo 60 palabras, tono consultivo y casual, en español, que:
+1) Abra mencionando lo que observé del ad (no halago genérico).
+2) Conecte esa observación con una pregunta natural sobre cómo gestionan leads.
+3) Sugiera una conversación corta de 5 min (bajo compromiso, sin mencionar precio).
+4) Nada de "espero que estés bien" ni "me pongo en contacto".
+
+NEGOCIO: ${biz}
+OBSERVACIÓN: ${obs}
+MI SERVICIO: ${svc}
+
+Devolvé SOLO el texto del mensaje, sin comillas ni encabezados.`;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type':'application/json', 'x-api-key': key, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 400, messages: [{ role:'user', content: prompt }] })
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    const text = data.content?.find(c => c.type==='text')?.text?.trim() || '';
+    const out = document.getElementById('msgOut');
+    out.textContent = text;
+    out.style.display = 'block';
+  } catch (e) {
+    toast('Error: ' + e.message.slice(0,100));
+  } finally {
+    btn.disabled = false; btn.textContent = '✨ Generar icebreaker';
+  }
+}
+
+function copyMsg() {
+  const t = document.getElementById('msgOut').textContent;
+  if (!t) return toast('Generá primero');
+  navigator.clipboard.writeText(t); toast('Copiado');
+}
+
+function sendWhatsApp() {
+  const phone = document.getElementById('phone').value.replace(/\D/g,'');
+  const msg = document.getElementById('msgOut').textContent;
+  if (!phone) return toast('Ingresá teléfono');
+  if (!msg) return toast('Generá el icebreaker primero');
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+// Tracker
+function getLeads() { try { return JSON.parse(localStorage.getItem('leads') || '[]'); } catch { return []; } }
+function setLeads(l) { localStorage.setItem('leads', JSON.stringify(l)); renderLeads(); }
+
+function addLead() {
+  const name = document.getElementById('newLeadName').value.trim();
+  const phone = document.getElementById('newLeadPhone').value.trim();
+  if (!name) return toast('Nombre requerido');
+  const leads = getLeads();
+  leads.push({ id: Date.now(), name, phone, status: 'nuevo', contacted: '', notes: '' });
+  setLeads(leads);
+  document.getElementById('newLeadName').value = '';
+  document.getElementById('newLeadPhone').value = '';
+}
+
+function renderLeads() {
+  const leads = getLeads();
+  const body = document.getElementById('leadsBody');
+  if (!leads.length) { body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">Sin leads todavía</td></tr>'; return; }
+  body.innerHTML = leads.map(l => {
+    const days = l.contacted ? Math.floor((Date.now() - new Date(l.contacted).getTime()) / 86400000) : '—';
+    return `<tr>
+      <td>${esc(l.name)}</td>
+      <td>${esc(l.phone || '')}</td>
+      <td><select onchange="updateLead(${l.id},'status',this.value)" class="status-pill s-${l.status}">
+        ${['nuevo','contactado','respondio','cerrado','perdido'].map(s => `<option ${l.status===s?'selected':''}>${s}</option>`).join('')}
+      </select></td>
+      <td><input type="date" value="${l.contacted || ''}" onchange="updateLead(${l.id},'contacted',this.value)"/></td>
+      <td>${days}</td>
+      <td><input value="${esc(l.notes || '')}" onblur="updateLead(${l.id},'notes',this.value)" placeholder="notas…"/></td>
+      <td><button class="danger" onclick="delLead(${l.id})">×</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateLead(id, field, val) {
+  const leads = getLeads();
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  l[field] = val;
+  if (field === 'status' && val === 'contactado' && !l.contacted) l.contacted = new Date().toISOString().slice(0,10);
+  setLeads(leads);
+}
+
+function delLead(id) {
+  if (!confirm('¿Borrar este lead?')) return;
+  setLeads(getLeads().filter(l => l.id !== id));
+}
+
+function exportCSV() {
+  const leads = getLeads();
+  if (!leads.length) return toast('Sin leads para exportar');
+  const rows = [['Negocio','Telefono','Estado','Contactado','Notas']];
+  leads.forEach(l => rows.push([l.name, l.phone || '', l.status, l.contacted || '', l.notes || '']));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `leads-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function toast(m) {
+  const d = document.createElement('div');
+  d.textContent = m;
+  d.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:100;';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2200);
+}
+
+// Timer
+let endTime = Number(localStorage.getItem('sessionEnd'));
+if (!endTime || endTime < Date.now()) {
+  endTime = Date.now() + 30*60*1000;
+  localStorage.setItem('sessionEnd', endTime);
+}
+function tick() {
+  const left = Math.max(0, endTime - Date.now());
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  const t = document.getElementById('timer');
+  t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  t.className = left < 5*60*1000 ? 'danger' : left < 10*60*1000 ? 'warn' : '';
+  if (left === 0) { t.textContent = '⏱ Fin'; return; }
+}
+setInterval(tick, 1000); tick();
+document.getElementById('timer').onclick = () => {
+  if (confirm('¿Reiniciar sesión de 30 min?')) {
+    endTime = Date.now() + 30*60*1000;
+    localStorage.setItem('sessionEnd', endTime);
+  }
+};
+
+// Persist API key
+document.getElementById('apiKey').value = localStorage.getItem('apiKey') || '';
+document.getElementById('apiKey').addEventListener('input', e => localStorage.setItem('apiKey', e.target.value));
+
+renderLeads();
+updateVerdict();
+</script>
+</body>
+</html>
