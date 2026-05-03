@@ -1,1 +1,4 @@
 .DS_Store
+scraper/.env
+scraper/node_modules/
+scraper/medspa-leads-*.csv
