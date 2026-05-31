@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Meta Ads Prospector — Miami</title>
+<title>Meta Ads Prospector — South Florida</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; background:#f5f5f7; color:#1a1a1a; font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif; font-size:14px; line-height:1.5; }
@@ -62,7 +62,7 @@
 <body>
 
 <header>
-  <h1>Meta Ads Prospector — Miami</h1>
+  <h1>Meta Ads Prospector — South Florida</h1>
   <div id="timer">30:00</div>
 </header>
 
@@ -92,6 +92,7 @@
       <option>Concesionarios de autos</option>
       <option>Agencias de marketing</option>
       <option>E-commerce locales</option>
+      <option>Plomería / Drain Cleaning</option>
     </select>
     <button onclick="loadKeywords()" class="secondary">Generar</button>
   </div>
@@ -101,7 +102,7 @@
 
 <section>
   <h2><span class="step">2</span>Meta Ad Library</h2>
-  <label>Ciudad (default: Miami)</label>
+  <label>Ciudad (Miami, Hollywood, Fort Lauderdale, etc.)</label>
   <input id="city" value="Miami, FL"/>
   <label class="mt">Keyword de búsqueda</label>
   <input id="searchTerm" placeholder="ej: dentista"/>
@@ -118,7 +119,7 @@
     <div class="check"><input type="checkbox" id="c2" onchange="updateVerdict()"/><label for="c2">Landing page funcional</label></div>
     <div class="check"><input type="checkbox" id="c3" onchange="updateVerdict()"/><label for="c3">Website profesional (no redes sociales)</label></div>
     <div class="check"><input type="checkbox" id="c4" onchange="updateVerdict()"/><label for="c4">+3 variantes de creative distintas</label></div>
-    <div class="check"><input type="checkbox" id="c5" onchange="updateVerdict()"/><label for="c5">Negocio local en Miami</label></div>
+    <div class="check"><input type="checkbox" id="c5" onchange="updateVerdict()"/><label for="c5">Negocio local en South Florida (Miami-Dade / Broward)</label></div>
     <div class="check"><input type="checkbox" id="c6" onchange="updateVerdict()"/><label for="c6">WhatsApp o tel visible</label></div>
     <div class="check"><input type="checkbox" id="c7" onchange="updateVerdict()"/><label for="c7">Señales de presupuesto (múltiples ads/ubicaciones)</label></div>
   </div>
@@ -183,7 +184,8 @@ const KEYWORDS = {
   'Contadores': ['contador Miami','taxes pequeña empresa','CPA Miami','planificación fiscal'],
   'Concesionarios de autos': ['autos usados Miami','financiamiento auto','concesionario','auto nuevo Miami'],
   'Agencias de marketing': ['marketing digital Miami','SEO local','agencia publicidad','social media agency'],
-  'E-commerce locales': ['tienda online Miami','envío Miami','productos locales','artesanía Miami']
+  'E-commerce locales': ['tienda online Miami','envío Miami','productos locales','artesanía Miami'],
+  'Plomería / Drain Cleaning': ['plomero Hollywood FL','drain cleaning Broward','emergency plumber Fort Lauderdale','plomero Miami 24/7','hydro jetting South Florida','sewer cleaning Broward County','desatasco tuberías Miami','grease trap cleaning Hollywood','clogged drain Miami','plumber near me Broward']
 };
 
 function loadKeywords() {
@@ -228,7 +230,20 @@ async function generateIcebreaker() {
   if (!biz || !obs) return toast('Completá negocio y observación');
   const btn = document.getElementById('genBtn');
   btn.disabled = true; btn.textContent = 'Generando…';
-  const prompt = `Eres un experto en outreach en frío B2B. Redactá un icebreaker para WhatsApp de máximo 60 palabras, tono consultivo y casual, en español, que:
+  const noAds = obs.toLowerCase().includes('sin ads') || obs.toLowerCase().includes('no corre ads') || obs.toLowerCase().includes('no tiene ads') || obs.toLowerCase().includes('sin meta ads');
+  const prompt = noAds
+    ? `Eres un experto en outreach en frío B2B. Redactá un icebreaker para WhatsApp de máximo 65 palabras, tono consultivo y casual, en español, para un negocio que invierte en SEO pero aún no corre Meta Ads. El mensaje debe:
+1) Abrir reconociendo su presencia digital (website, SEO, servicios) sin ser genérico.
+2) Plantear una pregunta natural sobre cómo capturan o gestionan sus leads de emergencia.
+3) Proponer una charla corta de 5 min (sin mencionar precio ni "espero que estés bien").
+4) Nada de frases corporativas.
+
+NEGOCIO: ${biz}
+OBSERVACIÓN: ${obs}
+MI SERVICIO: ${svc}
+
+Devolvé SOLO el texto del mensaje, sin comillas ni encabezados.`
+    : `Eres un experto en outreach en frío B2B. Redactá un icebreaker para WhatsApp de máximo 60 palabras, tono consultivo y casual, en español, que:
 1) Abra mencionando lo que observé del ad (no halago genérico).
 2) Conecte esa observación con una pregunta natural sobre cómo gestionan leads.
 3) Sugiera una conversación corta de 5 min (bajo compromiso, sin mencionar precio).
