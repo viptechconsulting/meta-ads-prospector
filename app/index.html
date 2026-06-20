@@ -36,6 +36,7 @@
   .mb { margin-bottom:10px; }
   .tag { display:inline-block; background:#eef; color:#335; padding:3px 8px; border-radius:4px; font-size:11px; margin:2px 3px 2px 0; cursor:pointer; }
   .tag:hover { background:#dde; }
+  .tag.off { background:#f0f0f0; color:#999; text-decoration:line-through; }
   .keywords { max-height:200px; overflow-y:auto; border:1px solid #eee; border-radius:6px; padding:8px; background:#fafafa; }
   .check { display:flex; align-items:center; gap:8px; padding:6px 0; }
   .check input { width:auto; margin:0; }
@@ -57,6 +58,21 @@
   a { color:#0066cc; }
   .msg-out { background:#f9fff9; border:1px solid #cfc; border-radius:8px; padding:10px; white-space:pre-wrap; margin-top:8px; font-size:13px; }
   #settings { background:#fffae0; }
+  /* Apify scraper */
+  #apify-section { background:#f0f7ff; border:1px solid #c8dff8; }
+  #apify-section h2 { color:#0055aa; }
+  .apify-kw { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+  .apify-kw .kw-chip { background:#d0e8ff; color:#004499; border:1px solid #a8cef7; border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer; user-select:none; }
+  .apify-kw .kw-chip.off { background:#e8e8e8; color:#999; border-color:#ccc; text-decoration:line-through; }
+  #apify-progress { font-size:13px; color:#555; margin:8px 0; min-height:20px; }
+  #apify-progress.err { color:#c0000a; font-weight:600; }
+  #apify-results-wrap { margin-top:14px; overflow-x:auto; }
+  #apify-results-wrap table th { background:#e4f0ff; }
+  .apify-body-cell { max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+  .apify-body-cell:hover { white-space:normal; overflow:visible; background:#fffde0; z-index:1; position:relative; }
+  .badge-wa  { background:#25d366; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; }
+  .badge-dm  { background:#833ab4; color:#fff; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700; }
+  .badge-cta { background:#ddd; color:#444; padding:2px 6px; border-radius:4px; font-size:10px; }
 </style>
 </head>
 <body>
@@ -70,9 +86,34 @@
 
 <section id="settings" class="full">
   <h2><span class="step">⚙</span>Configuración</h2>
-  <label>Anthropic API Key (se guarda solo en tu navegador)</label>
-  <input type="password" id="apiKey" placeholder="sk-ant-..."/>
-  <small>No se envía a ningún servidor excepto api.anthropic.com desde tu browser.</small>
+  <div class="row">
+    <div style="flex:2">
+      <label>Anthropic API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-ant-..."/>
+    </div>
+    <div style="flex:2">
+      <label>Apify API Token (scraper automático)</label>
+      <input type="password" id="apifyToken" placeholder="apify_api_..."/>
+    </div>
+  </div>
+  <small>Las keys se guardan solo en tu navegador (localStorage). No salen a ningún servidor propio.</small>
+</section>
+
+<section id="apify-section" class="full">
+  <h2><span class="step">★</span>Apify — Meta Ad Scraper Medspa US</h2>
+  <div class="row" style="align-items:flex-end;flex-wrap:wrap;gap:10px">
+    <div style="flex:3;min-width:220px">
+      <label>Keywords activas (click para activar/desactivar)</label>
+      <div class="apify-kw" id="apify-kw-chips"></div>
+    </div>
+    <div style="flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="primary" id="btn-apify-run" onclick="apifyRun()">&#9654; Ejecutar scraper</button>
+      <button class="secondary" id="btn-apify-csv" onclick="apifyExportCSV()" style="display:none">&#11015; CSV</button>
+    </div>
+  </div>
+  <div style="margin-top:6px"><small>Filtros aplicados: país US · solo activos · idioma español · CTA WhatsApp/wa.me o mensaje directo IG · deduplicado por página</small></div>
+  <div id="apify-progress"></div>
+  <div id="apify-results-wrap"></div>
 </section>
 
 <section>
@@ -424,8 +465,230 @@ document.getElementById('timer').onclick = () => {
 document.getElementById('apiKey').value = localStorage.getItem('apiKey') || '';
 document.getElementById('apiKey').addEventListener('input', e => localStorage.setItem('apiKey', e.target.value));
 
+// Persist Apify token
+document.getElementById('apifyToken').value = localStorage.getItem('apifyToken') || '';
+document.getElementById('apifyToken').addEventListener('input', e => localStorage.setItem('apifyToken', e.target.value));
+
 renderLeads();
 updateVerdict();
+
+// ── Apify Scraper ─────────────────────────────────────────────────────────────
+const APIFY_KEYWORDS = ['medspa', 'med spa', 'botox', 'fillers', 'tratamiento facial'];
+const APIFY_ACTOR    = 'bebity~meta-facebook-ads-library-scraper';
+const APIFY_BASE_URL = 'https://api.apify.com/v2';
+
+let apifyActiveKws = new Set(APIFY_KEYWORDS);
+let apifyLeads     = [];
+let apifyRunning   = false;
+
+// Render keyword chips
+(function initApifyChips() {
+  const wrap = document.getElementById('apify-kw-chips');
+  APIFY_KEYWORDS.forEach(kw => {
+    const chip = document.createElement('span');
+    chip.className = 'kw-chip';
+    chip.textContent = kw;
+    chip.onclick = () => {
+      if (apifyActiveKws.has(kw)) { apifyActiveKws.delete(kw); chip.classList.add('off'); }
+      else { apifyActiveKws.add(kw); chip.classList.remove('off'); }
+    };
+    wrap.appendChild(chip);
+  });
+})();
+
+function apifySetProgress(msg, isErr) {
+  const el = document.getElementById('apify-progress');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+}
+
+function apifySleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function apifyIsSpanish(text) {
+  if (!text || text.length < 15) return false;
+  if (/[áéíóúñü]/i.test(text)) return true;
+  const stopwords = ['de','la','el','en','que','con','para','por','los','las','del','una','también','más','nuestro','nuestra','tratamiento','precio','oferta','consulta','reserva','cita'];
+  const words = text.toLowerCase().split(/\W+/);
+  let hits = 0;
+  for (const w of words) { if (stopwords.includes(w) && ++hits >= 3) return true; }
+  return false;
+}
+
+function apifyHasWhatsAppOrDM(ad) {
+  const cta  = (ad.callToActionType || ad.call_to_action_type || '').toUpperCase();
+  const url  = (ad.linkUrl || ad.websiteUrl || ad.link_url || '').toLowerCase();
+  const body = (ad.adCreativeBody || ad.ad_creative_body || '').toLowerCase();
+  const wa = cta.includes('WHATSAPP') || url.includes('wa.me') || url.includes('api.whatsapp.com') ||
+             url.includes('whatsapp.com/send') || body.includes('wa.me') || /whatsapp/i.test(body);
+  const dm = ['MESSAGE_PAGE','SEND_MESSAGE','MESSENGER'].includes(cta) || cta.includes('MESSAGE') || cta.includes('_DM');
+  return wa || dm;
+}
+
+function apifyCtaBadge(ad) {
+  const cta  = (ad.callToActionType || ad.call_to_action_type || '').toUpperCase();
+  const url  = (ad.linkUrl || ad.websiteUrl || ad.link_url || '').toLowerCase();
+  const body = (ad.adCreativeBody || ad.ad_creative_body || '').toLowerCase();
+  if (cta.includes('WHATSAPP') || url.includes('wa.me') || /whatsapp/i.test(body))
+    return '<span class="badge-wa">WhatsApp</span>';
+  if (['MESSAGE_PAGE','SEND_MESSAGE','MESSENGER'].includes(cta) || cta.includes('MESSAGE'))
+    return '<span class="badge-dm">IG DM</span>';
+  return `<span class="badge-cta">${esc(cta||'?')}</span>`;
+}
+
+function apifyGet(ad, ...keys) {
+  for (const k of keys) if (ad[k] != null && ad[k] !== '') return ad[k];
+  return '';
+}
+
+async function apifyFetch(path, token, opts) {
+  const res = await fetch(`${APIFY_BASE_URL}${path}`, {
+    ...opts,
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts?.headers || {}) }
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Apify ${res.status}: ${txt.slice(0,200)}`);
+  }
+  return res.json();
+}
+
+async function apifyPollRun(token, runId) {
+  const TIMEOUT = 6 * 60 * 1000;
+  const start   = Date.now();
+  while (true) {
+    await apifySleep(5000);
+    if (Date.now() - start > TIMEOUT) throw new Error('Timeout esperando el run de Apify (6 min)');
+    const data   = await apifyFetch(`/actor-runs/${runId}`, token, { method: 'GET' });
+    const status = (data.data?.status || data.status || '').toUpperCase();
+    if (status === 'SUCCEEDED') return data.data?.defaultDatasetId || data.defaultDatasetId;
+    if (['FAILED','ABORTED','TIMED-OUT'].includes(status)) throw new Error(`Run Apify: ${status}`);
+  }
+}
+
+async function apifyRunKeyword(token, keyword, kwIndex, total) {
+  apifySetProgress(`[${kwIndex}/${total}] Iniciando run para "${keyword}"…`);
+  const runData = await apifyFetch(`/acts/${APIFY_ACTOR}/runs`, token, {
+    method: 'POST',
+    body: JSON.stringify({
+      searchTerms: [keyword],
+      adStatus: 'ACTIVE',
+      country: 'US',
+      adType: 'ALL',
+      publisherPlatforms: ['FACEBOOK','INSTAGRAM'],
+      maxItems: 200,
+    })
+  });
+  const runId = runData.data?.id || runData.id;
+  if (!runId) throw new Error('No se obtuvo runId del actor');
+
+  apifySetProgress(`[${kwIndex}/${total}] Esperando resultados para "${keyword}" (puede tardar 2-4 min)…`);
+  const datasetId = await apifyPollRun(token, runId);
+
+  const items = await apifyFetch(`/datasets/${datasetId}/items?clean=true&format=json`, token, { method: 'GET' });
+  return Array.isArray(items) ? items : (items.items || []);
+}
+
+async function apifyRun() {
+  if (apifyRunning) return;
+  const token = document.getElementById('apifyToken').value.trim();
+  if (!token) { apifySetProgress('Ingresá el Apify API Token en Configuración.', true); return; }
+  const activeKws = APIFY_KEYWORDS.filter(k => apifyActiveKws.has(k));
+  if (!activeKws.length) { apifySetProgress('Activá al menos una keyword.', true); return; }
+
+  apifyRunning = true;
+  apifyLeads   = [];
+  document.getElementById('btn-apify-run').disabled = true;
+  document.getElementById('btn-apify-csv').style.display = 'none';
+  document.getElementById('apify-results-wrap').innerHTML = '';
+  const seen = new Map();
+
+  try {
+    for (let i = 0; i < activeKws.length; i++) {
+      const keyword = activeKws[i];
+      const raw = await apifyRunKeyword(token, keyword, i + 1, activeKws.length);
+      apifySetProgress(`[${i+1}/${activeKws.length}] "${keyword}" → ${raw.length} ads crudos, filtrando…`);
+
+      for (const ad of raw) {
+        const body = apifyGet(ad, 'adCreativeBody', 'ad_creative_body');
+        if (!apifyIsSpanish(body)) continue;
+        if (!apifyHasWhatsAppOrDM(ad)) continue;
+        const key = apifyGet(ad, 'pageId', 'page_id', 'pageName', 'page_name').toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.set(key, true);
+        apifyLeads.push({
+          pageName:    apifyGet(ad, 'pageName',    'page_name'),
+          pageId:      apifyGet(ad, 'pageId',      'page_id'),
+          keyword,
+          cta:         apifyGet(ad, 'callToActionType', 'call_to_action_type'),
+          url:         apifyGet(ad, 'linkUrl', 'websiteUrl', 'link_url'),
+          startDate:   apifyGet(ad, 'startDate', 'start_date'),
+          adBody:      body.slice(0, 500),
+          snapshotUrl: apifyGet(ad, 'snapshotUrl', 'snapshot_url'),
+          _raw: ad,
+        });
+      }
+    }
+
+    apifySetProgress(`✅ ${apifyLeads.length} leads tras filtros (español + WhatsApp/DM, deduplicados).`);
+    apifyRenderResults();
+    if (apifyLeads.length) document.getElementById('btn-apify-csv').style.display = '';
+  } catch (err) {
+    apifySetProgress('Error: ' + err.message, true);
+  } finally {
+    apifyRunning = false;
+    document.getElementById('btn-apify-run').disabled = false;
+  }
+}
+
+function apifyRenderResults() {
+  const wrap = document.getElementById('apify-results-wrap');
+  if (!apifyLeads.length) { wrap.innerHTML = '<div style="color:#888;margin-top:8px">Sin resultados. Probá con más keywords o revisá el token.</div>'; return; }
+  const rows = apifyLeads.map((l, idx) => `
+    <tr>
+      <td><strong>${esc(l.pageName)}</strong><br><small style="color:#999">${esc(l.pageId)}</small></td>
+      <td>${apifyCtaBadge(l._raw)}</td>
+      <td style="font-size:11px">${esc(l.keyword)}</td>
+      <td>${l.url ? `<a href="${esc(l.url)}" target="_blank" style="font-size:11px">link</a>` : ''}</td>
+      <td class="apify-body-cell" title="${esc(l.adBody)}">${esc(l.adBody.slice(0,90))}…</td>
+      <td>${l.snapshotUrl ? `<a href="${esc(l.snapshotUrl)}" target="_blank" style="font-size:11px">ver</a>` : ''}</td>
+      <td><button class="secondary" style="font-size:12px;padding:5px 8px" onclick="apifyAddToTracker(${idx})">+ Tracker</button></td>
+    </tr>`).join('');
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>Negocio</th><th>CTA</th><th>Keyword</th><th>URL</th><th>Texto del ad</th><th>Snapshot</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function apifyAddToTracker(idx) {
+  const l = apifyLeads[idx];
+  if (!l) return;
+  const leads   = getLeads();
+  const nameKey = l.pageName.toLowerCase();
+  if (leads.some(x => x.name.toLowerCase() === nameKey)) { toast('Ya existe en el tracker'); return; }
+  leads.push({
+    id: Date.now() + idx,
+    name: l.pageName || l.pageId,
+    phone: '',
+    status: 'nuevo',
+    contacted: '',
+    notes: `CTA: ${l.cta} · ${l.url} · keyword: ${l.keyword}`,
+  });
+  setLeads(leads);
+  toast(`"${l.pageName}" agregado al tracker`);
+}
+
+function apifyExportCSV() {
+  if (!apifyLeads.length) return toast('Sin resultados para exportar');
+  const header = ['Negocio','Page ID','Keyword','CTA','URL','Inicio','Texto del anuncio','Snapshot'];
+  const rows   = apifyLeads.map(l => [l.pageName, l.pageId, l.keyword, l.cta, l.url, l.startDate, l.adBody, l.snapshotUrl]);
+  const csv    = [header, ...rows].map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob   = new Blob([csv], { type: 'text/csv' });
+  const url    = URL.createObjectURL(blob);
+  const a      = document.createElement('a');
+  a.href = url; a.download = `medspa-leads-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
 </script>
 </body>
 </html>

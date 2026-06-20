@@ -1,0 +1,17 @@
+{
+  "name": "meta-ads-medspa-scraper",
+  "version": "1.0.0",
+  "description": "Apify Meta Ad Library scraper — medspas US, español, WhatsApp/DM CTA",
+  "main": "run.js",
+  "scripts": {
+    "start": "node run.js"
+  },
+  "dependencies": {
+    "apify-client": "^2.9.3",
+    "csv-writer": "^1.6.0",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
